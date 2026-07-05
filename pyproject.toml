@@ -1,0 +1,40 @@
+[project]
+name = "ptrainer"
+version = "0.1.0"
+description = "Personal fitness/nutrition logging service — CLI, MCP server, SQLite store."
+requires-python = ">=3.12"
+dependencies = [
+    "typer>=0.15",
+    "fastmcp>=2.0",
+    "pydantic>=2.9",
+    "pdfplumber>=0.11",
+    "rich>=13.0",
+]
+
+[project.scripts]
+ptrainer = "ptrainer.cli:app"
+ptrainer-mcp = "ptrainer.mcp_server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ptrainer"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]

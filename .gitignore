@@ -1,0 +1,25 @@
+# Personal health data (nutrition, training, bodyweight) — never commit.
+# Everything under data/ is ignored by default; only .gitkeep placeholders
+# are un-ignored so the directory layout survives a fresh clone.
+data/*
+!data/.gitkeep
+!data/source
+data/source/*
+!data/source/.gitkeep
+
+# Redundant defense-in-depth in case a db file ends up outside data/
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets
+.env
+.env.*
+
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
