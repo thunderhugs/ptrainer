@@ -1,15 +1,23 @@
-"""FastMCP server exposing every ptrainer tool over stdio for Claude Desktop.
+"""FastMCP server exposing every ptrainer tool over stdio or streamable HTTP.
 
-Thin wrappers only — all business logic lives in tools/. Runs over stdio now;
-switch to streamable HTTP later by changing the transport in main().
+Thin wrappers only — all business logic lives in tools/. `main()` runs the
+stdio transport for Claude Desktop's local MCP config; `main_http()` runs
+streamable HTTP (for the Fly.io-hosted remote connector), protected by GitHub
+OAuth restricted to a single allowed user.
 """
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from fastmcp import FastMCP
+from fastmcp.server.auth.oauth_proxy import OAuthProxy
+from fastmcp.server.auth.providers.github import GitHubTokenVerifier
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
 
+from ptrainer import db
 from ptrainer.tools import logging as log_tools
 from ptrainer.tools import reading as read_tools
 from ptrainer.tools import research as research_tools
@@ -23,6 +31,11 @@ mcp = FastMCP(
         "must be respected."
     ),
 )
+
+
+@mcp.custom_route("/healthz", methods=["GET"])
+async def healthz(request: Request) -> Response:
+    return JSONResponse({"status": "ok", "schema_version": db.SCHEMA_VERSION})
 
 
 # --- writes ---------------------------------------------------------
@@ -294,8 +307,54 @@ def search_research(query: str, limit: int = 5) -> list[dict[str, Any]]:
     return research_tools.search_research(query, limit=limit)
 
 
+class SingleUserGitHubTokenVerifier(GitHubTokenVerifier):
+    """Rejects any GitHub-authenticated token not belonging to the one allowed user."""
+
+    def __init__(self, *, allowed_login: str, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._allowed_login = allowed_login
+
+    async def verify_token(self, token: str) -> Any:
+        result = await super().verify_token(token)
+        if result is None or result.claims.get("login") != self._allowed_login:
+            return None
+        return result
+
+
+def build_auth() -> OAuthProxy:
+    """GitHub OAuth, restricted to one GitHub login — the auth Claude's custom
+    connector UI requires (static bearer tokens aren't supported there; see
+    DEPLOYMENT.md for the rationale and sources). Requires GITHUB_CLIENT_ID,
+    GITHUB_CLIENT_SECRET, PTRAINER_BASE_URL, and PTRAINER_ALLOWED_GITHUB_LOGIN.
+    """
+    verifier = SingleUserGitHubTokenVerifier(
+        allowed_login=os.environ["PTRAINER_ALLOWED_GITHUB_LOGIN"]
+    )
+    return OAuthProxy(
+        upstream_authorization_endpoint="https://github.com/login/oauth/authorize",
+        upstream_token_endpoint="https://github.com/login/oauth/access_token",
+        upstream_client_id=os.environ["GITHUB_CLIENT_ID"],
+        upstream_client_secret=os.environ["GITHUB_CLIENT_SECRET"],
+        token_verifier=verifier,
+        base_url=os.environ["PTRAINER_BASE_URL"],
+        # Only Claude's own callback (and local loopback, for testing the
+        # connector with e.g. the MCP inspector) may complete the OAuth
+        # flow — see DEPLOYMENT.md for where this URI comes from.
+        allowed_client_redirect_uris=[
+            "https://claude.ai/api/mcp/auth_callback",
+            "http://localhost:*",
+        ],
+    )
+
+
 def main() -> None:
     mcp.run(transport="stdio")
+
+
+def main_http() -> None:
+    mcp.auth = build_auth()
+    port = int(os.environ.get("PORT", 8080))
+    mcp.run(transport="http", host="0.0.0.0", port=port)
 
 
 if __name__ == "__main__":

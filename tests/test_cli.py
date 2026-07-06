@@ -10,7 +10,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def db_env(tmp_path, monkeypatch):
-    monkeypatch.setenv("PTRAINER_DB_PATH", str(tmp_path / "cli_test.db"))
+    monkeypatch.setenv("PTRAINER_DB", str(tmp_path / "cli_test.db"))
 
 
 def test_log_meal_and_show_day_json_round_trip():

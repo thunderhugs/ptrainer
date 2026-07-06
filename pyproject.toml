@@ -14,6 +14,7 @@ dependencies = [
 [project.scripts]
 ptrainer = "ptrainer.cli:app"
 ptrainer-mcp = "ptrainer.mcp_server:main"
+ptrainer-mcp-http = "ptrainer.mcp_server:main_http"
 
 [build-system]
 requires = ["hatchling"]

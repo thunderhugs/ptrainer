@@ -15,6 +15,7 @@ data/source/*
 # Secrets
 .env
 .env.*
+!.env.example
 
 # Python / tooling
 .venv/
