@@ -1,0 +1,41 @@
+# Fly.io app config for ptrainer's remote MCP server (streamable HTTP + GitHub
+# OAuth). This is code — accounts, secrets, and the volume itself are created
+# by hand per DEPLOYMENT.md. "ptrainer" may already be taken as an app name
+# globally; DEPLOYMENT.md notes how to pick an alternative.
+
+app = "ptrainer"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PTRAINER_DB = "/data/ptrainer.db"
+  PORT = "8080"
+
+# SQLite + a Fly volume can only be attached to one machine at a time, so this
+# app can never scale beyond 1 machine in this region regardless of load.
+# auto_stop_machines is off and min_machines_running=1 so it's always warm —
+# Claude's connector shouldn't hit cold-start latency on a personal tool.
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "15s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+[[mounts]]
+  source = "ptrainer_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

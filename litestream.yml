@@ -1,0 +1,15 @@
+# Litestream replication config — copied to /etc/litestream.yml in the image
+# (its default config path, so `litestream replicate` needs no -config flag).
+# All values are expanded from environment variables (Fly secrets); see
+# DEPLOYMENT.md for how they're set. Written for an S3-compatible bucket
+# (Cloudflare R2): https://litestream.io/guides/s3-compatible/
+dbs:
+  - path: ${PTRAINER_DB}
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET}
+      path: ptrainer
+      endpoint: ${LITESTREAM_ENDPOINT}
+      region: auto
+      access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+      secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}

@@ -1,0 +1,14 @@
+# Never bake personal health data or local state into the image.
+data/
+*.db
+*.db-wal
+*.db-shm
+.venv/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.env
+.env.*
